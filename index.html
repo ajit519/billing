@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Invoice Generator — Accept Amount & GST</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+      :root {
+        --accent: #1976d2;
+        --accent-dark: #0d47a1;
+        --card-bg: #fff;
+        --page-bg: #f7f7f7;
+        --max-width: 920px;
+      }
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        margin: 20px;
+        background: var(--page-bg);
+        color: #222;
+      }
+      .container {
+        max-width: var(--max-width);
+        margin: auto;
+        padding: 0 12px;
+      }
+      h2 {
+        text-align: center;
+        margin-bottom: 10px;
+      }
+      .card {
+        background: var(--card-bg);
+        padding: 18px;
+        border: 1px solid #e0e0e0;
+        margin-bottom: 18px;
+        border-radius: 6px;
+      }
+
+      .form-row {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .form-group {
+        flex: 1;
+        min-width: 160px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 6px;
+        font-size: 0.95rem;
+      }
+      input[type="text"],
+      input[type="number"],
+      input[type="date"],
+      textarea {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+        font-size: 0.95rem;
+        box-sizing: border-box;
+      }
+      textarea {
+        min-height: 60px;
+        resize: vertical;
+      }
+
+      .actions {
+        text-align: center;
+        margin-top: 10px;
+      }
+      button {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        padding: 8px 14px;
+        border-radius: 6px;
+        cursor: pointer;
+        margin: 6px 4px;
+        font-weight: 600;
+      }
+      button:hover {
+        background: var(--accent-dark);
+      }
+
+      .invoice-box {
+        font-size: 0.95rem;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .row > div {
+        flex: 1;
+        min-width: 100px;
+      }
+      .billed-by {
+        margin-top: 8px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+        font-size: 0.95rem;
+      }
+      th,
+      td {
+        border: 1px solid #d0d0d0;
+        padding: 8px;
+        vertical-align: top;
+        text-align: left;
+      }
+      th {
+        background: #fafafa;
+        font-weight: 700;
+      }
+      .center {
+        text-align: center;
+      }
+      .right {
+        text-align: right;
+      }
+
+      .gst-cell {
+        font-size: 0.92rem;
+        line-height: 1.5;
+      }
+      .gst-cell b {
+        display: inline-block;
+        min-width: 120px;
+      }
+
+      .totals {
+        margin-top: 16px;
+        padding-right: 10px;
+        max-width: 420px;
+        margin-left: auto;
+      }
+      .totals-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+      }
+      .totals-row .label {
+        color: #333;
+      }
+      .totals-row .value {
+        font-weight: 700;
+      }
+
+      .signature {
+        margin-top: 32px;
+        text-align: left;
+        font-size: 0.95rem;
+        font-style: normal;
+      }
+      .signature-line {
+        margin-top: 8px;
+        display: inline-block;
+        border-top: 1px solid #333;
+        width: 260px;
+        padding-top: 6px;
+      }
+
+      .footer {
+        font-size: 0.88rem;
+        text-align: center;
+        margin-top: 18px;
+        color: #333;
+      }
+
+      @media (max-width: 700px) {
+        .form-row {
+          flex-direction: column;
+        }
+        .row {
+          flex-direction: column;
+        }
+        .totals {
+          width: 100%;
+          margin-left: 0;
+        }
+        .gst-cell b {
+          min-width: 0;
+          display: block;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Input form -->
+      <div class="card">
+        <h2>Invoice Input</h2>
+
+        <div class="form-row" style="margin-bottom: 10px">
+          <div class="form-group">
+            <label>Invoice Number</label>
+            <input id="invoiceNo" type="text" placeholder="e.g. KMK004" />
+          </div>
+          <div class="form-group">
+            <label>Due Date</label>
+            <input id="dueDate" type="date" />
+          </div>
+        </div>
+
+        <h3 style="margin: 8px 0 6px">Billed To</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Name</label>
+            <input id="billToName" type="text" placeholder="Customer name" />
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input id="billToPhone" type="text" placeholder="+91 9xxxxxxxxx" />
+          </div>
+        </div>
+        <div style="margin-top: 8px">
+          <label>Address</label>
+          <textarea
+            id="billToAddress"
+            placeholder="Customer address"
+          ></textarea>
+        </div>
+
+        <h3 style="margin: 12px 0 6px">Vehicle / Model Details</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Model Name</label>
+            <input id="modelName" type="text" />
+          </div>
+          <div class="form-group">
+            <label>Chasis No</label>
+            <input id="chasisNo" type="text" />
+          </div>
+          <div class="form-group">
+            <label>Battery No</label>
+            <input id="batteryNo" type="text" />
+          </div>
+        </div>
+        <div class="form-row" style="margin-top: 8px">
+          <div class="form-group">
+            <label>Motor No</label>
+            <input id="motorNo" type="text" />
+          </div>
+          <div class="form-group">
+            <label>Charger No</label>
+            <input id="chargerNo" type="text" />
+          </div>
+        </div>
+
+        <h3 style="margin: 12px 0 6px">Price Details</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Quantity</label>
+            <input id="quantity" type="number" min="0" value="1" />
+          </div>
+          <div class="form-group">
+            <label>Amount (Inclusive of GST)</label>
+            <input
+              id="amountIncl"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Total amount including GST (e.g. 85000)"
+            />
+          </div>
+          <div class="form-group">
+            <label>Total GST Amount</label>
+            <input
+              id="totalGst"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Total GST (e.g. 5000)"
+            />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btnGenerate">Generate Invoice</button>
+        </div>
+      </div>
+
+      <!-- Invoice output -->
+      <div id="invoice" class="card invoice-box" style="display: none">
+        <h2>TAX INVOICE</h2>
+
+        <div class="row" style="align-items: center">
+          <div>
+            <strong>Invoice No:</strong> <span id="outInvoiceNo"></span>
+          </div>
+          <div>
+            <strong>Invoice Date:</strong> <span id="outInvoiceDate"></span>
+          </div>
+          <div><strong>Due Date:</strong> <span id="outDueDate"></span></div>
+        </div>
+
+        <div class="billed-by" style="margin-top: 10px">
+          <strong>Billed By:</strong><br />
+          Aanya Enterprises<br />
+          Sindur Chowk, Hazaribagh<br />
+          Jharkhand, India - 825301<br />
+          GSTIN: 20BFDPK5815C2Z3<br />
+          PAN: BFDPK5815C
+        </div>
+
+        <div class="row" style="margin-top: 12px">
+          <div>
+            <strong>Billed To:</strong><br />
+            <span id="outBillToName"></span><br />
+            <span id="outBillToAddress"></span><br />
+            Phone: <span id="outBillToPhone"></span>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 45%">Item</th>
+              <th style="width: 12%">Quantity</th>
+              <th style="width: 18%">Payable Amount</th>
+              <th style="width: 25%">GST</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td id="outModel"></td>
+              <td class="center" rowspan="5" id="outQuantity"></td>
+              <td class="center" rowspan="5" id="outAmount"></td>
+              <td class="gst-cell">HSN Code: <b>87119091</b></td>
+            </tr>
+            <tr>
+              <td id="outChasis"></td>
+              <td class="gst-cell">CGST (2.5%): ₹<span id="outCGST"></span></td>
+            </tr>
+            <tr>
+              <td id="outBattery"></td>
+              <td class="gst-cell">SGST (2.5%): ₹<span id="outSGST"></span></td>
+            </tr>
+            <tr>
+              <td id="outMotor"></td>
+            </tr>
+            <tr>
+              <td id="outCharger"></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="totals">
+          <div class="totals-row">
+            <div class="label">Taxable Value:</div>
+            <div class="value">₹ <span id="outTaxable"></span></div>
+          </div>
+          <div class="totals-row">
+            <div class="label">Total GST:</div>
+            <div class="value">₹ <span id="outTotalGST"></span></div>
+          </div>
+          <div
+            class="totals-row"
+            style="border-top: 1px solid #ddd; padding-top: 10px"
+          >
+            <div class="label">Final Amount (INR):</div>
+            <div class="value">₹ <span id="outFinal"></span></div>
+          </div>
+        </div>
+
+        <div class="signature">
+          <div class="signature-line"></div>
+          <div>Customer Signature:</div>
+        </div>
+
+        <div class="footer">
+          For any enquiry, reach out via email
+          <b>aanya.enterprises.hzb@gmail.com</b>, call on <b>9507360030</b>
+        </div>
+      </div>
+
+      <div class="actions" id="downloadActions" style="display: none">
+        <button id="btnDownload">Download PDF (preview)</button>
+        <button id="btnPrint">Print</button>
+      </div>
+    </div>
+
+    <!-- libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+      (function () {
+        const btnGenerate = document.getElementById("btnGenerate");
+        const btnDownload = document.getElementById("btnDownload");
+        const btnPrint = document.getElementById("btnPrint");
+
+        function fmt(n) {
+          return Number(n || 0).toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          });
+        }
+
+        function safeVal(id, fallback) {
+          const el = document.getElementById(id);
+          return el && el.value ? el.value : fallback ?? "";
+        }
+
+        function generateInvoice() {
+          const invoiceNo = safeVal("invoiceNo", "N/A");
+          const dueDate = safeVal("dueDate", "N/A");
+          const name = safeVal("billToName", "N/A");
+          const address = safeVal("billToAddress", "N/A");
+          const phone = safeVal("billToPhone", "N/A");
+
+          const model = safeVal("modelName", "");
+          const chasis = safeVal("chasisNo", "");
+          const battery = safeVal("batteryNo", "");
+          const motor = safeVal("motorNo", "");
+          const charger = safeVal("chargerNo", "");
+
+          const qty = parseFloat(safeVal("quantity", "1")) || 0;
+          const amountIncl = parseFloat(safeVal("amountIncl", "0")) || 0; // user-entered inclusive amount (total)
+          const totalGst = parseFloat(safeVal("totalGst", "0")) || 0; // user-entered total GST amount
+
+          const today = new Date().toLocaleDateString("en-GB");
+
+          // split GST into half for CGST and SGST
+          const cgst = totalGst / 2;
+          const sgst = totalGst / 2;
+
+          // taxable value = amount - totalGST
+          const taxableValue = amountIncl - totalGst;
+          const grossAmount = amountIncl; // final payable (inclusive as user provided)
+
+          // populate header & billed to
+          document.getElementById("outInvoiceNo").innerText = invoiceNo;
+          document.getElementById("outInvoiceDate").innerText = today;
+          document.getElementById("outDueDate").innerText = dueDate;
+
+          document.getElementById("outBillToName").innerText = name;
+          document.getElementById("outBillToAddress").innerText = address;
+          document.getElementById("outBillToPhone").innerText = phone;
+
+          // populate items
+          document.getElementById("outModel").innerText = "Model: " + model;
+          document.getElementById("outChasis").innerText =
+            "Chasis No: " + chasis;
+          document.getElementById("outBattery").innerText =
+            "Battery No: " + battery;
+          document.getElementById("outMotor").innerText = "Motor No: " + motor;
+          document.getElementById("outCharger").innerText =
+            "Charger No: " + charger;
+
+          document.getElementById("outQuantity").innerText = fmt(qty);
+          document.getElementById("outAmount").innerText =
+            "₹ " + fmt(amountIncl);
+
+          document.getElementById("outCGST").innerText = fmt(cgst);
+          document.getElementById("outSGST").innerText = fmt(sgst);
+
+          document.getElementById("outTaxable").innerText = fmt(taxableValue);
+          document.getElementById("outTotalGST").innerText = fmt(totalGst);
+          document.getElementById("outFinal").innerText = fmt(grossAmount);
+
+          document.getElementById("invoice").style.display = "block";
+          document.getElementById("downloadActions").style.display = "block";
+
+          setTimeout(
+            () =>
+              document
+                .getElementById("invoice")
+                .scrollIntoView({ behavior: "smooth" }),
+            120
+          );
+        }
+
+        async function downloadPDF() {
+          const invoiceEl = document.getElementById("invoice");
+          if (!invoiceEl || invoiceEl.style.display === "none") {
+            alert("Generate invoice first");
+            return;
+          }
+          const canvas = await html2canvas(invoiceEl, {
+            scale: 2,
+            useCORS: true,
+          });
+          const imgData = canvas.toDataURL("image/png");
+
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF("p", "mm", "a4");
+          const pdfWidth = pdf.internal.pageSize.getWidth();
+          const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+          pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+
+          const blob = pdf.output("blob");
+          const url = URL.createObjectURL(blob);
+          window.open(url);
+        }
+
+        function printInvoice() {
+          const invoiceEl = document.getElementById("invoice");
+          if (!invoiceEl || invoiceEl.style.display === "none") {
+            alert("Generate invoice first");
+            return;
+          }
+          const win = window.open(
+            "",
+            "_blank",
+            "width=900,height=700,scrollbars=yes"
+          );
+          const doc = win.document;
+          doc.open();
+          const styles = document.querySelector("style").outerHTML;
+          doc.write(
+            "<html><head><title>Print Invoice</title>" +
+              styles +
+              "</head><body>"
+          );
+          doc.write(invoiceEl.outerHTML);
+          doc.write("</body></html>");
+          doc.close();
+          setTimeout(() => win.print(), 500);
+        }
+
+        btnGenerate.addEventListener("click", generateInvoice);
+        btnDownload.addEventListener("click", downloadPDF);
+        btnPrint.addEventListener("click", printInvoice);
+
+        // allow Enter to generate quickly
+        document
+          .getElementById("amountIncl")
+          .addEventListener("keydown", function (e) {
+            if (e.key === "Enter") generateInvoice();
+          });
+        document
+          .getElementById("quantity")
+          .addEventListener("keydown", function (e) {
+            if (e.key === "Enter") generateInvoice();
+          });
+      })();
+    </script>
+  </body>
+</html>
